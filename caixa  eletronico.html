@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Caixa Eletrônico Interativo</title>
+  <style>
+    :root{
+      --bg: #0f172a;           /* slate-900 */
+      --card: #111827;         /* gray-900 */
+      --muted: #94a3b8;        /* slate-400 */
+      --text: #e5e7eb;         /* gray-200 */
+      --primary: #22c55e;      /* green-500 */
+      --primary-600: #16a34a;  /* green-600 */
+      --warn: #f59e0b;         /* amber-500 */
+      --danger: #ef4444;       /* red-500 */
+      --surface: #1f2937;      /* gray-800 */
+      --ring: #93c5fd;         /* blue-300 */
+      --shadow: 0 12px 30px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 10% -10%, #111827 0%, #0b1224 45%, #070b16 100%), var(--bg);
+      color: var(--text);
+      font: 500 16px/1.4 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue;
+      display:flex; align-items:center; justify-content:center;
+      padding: 24px;
+    }
+
+    .atm {
+      width: min(980px, 100%);
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 22px;
+      align-items:stretch;
+    }
+
+    .screen, .side {
+      background: linear-gradient(180deg, #131b2e, #0d1324);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bezel { position:absolute; inset:0; pointer-events:none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05), inset 0 60px 120px rgba(255,255,255,.04); }
+
+    .screen { padding: 26px; display:flex; flex-direction:column; }
+    .side   { padding: 26px; display:flex; flex-direction:column; }
+
+    .brand {
+      display:flex; align-items:center; gap:10px; margin-bottom: 14px;
+    }
+    .brand .logo{
+      width: 38px; height: 38px; border-radius: 50%; background: conic-gradient(from 210deg, #22c55e, #14b8a6, #60a5fa, #22c55e);
+      filter: drop-shadow(0 2px 10px rgba(34,197,94,.35));
+    }
+    .brand h1{ font-size: 1.15rem; letter-spacing: .5px; margin:0; color:#e2e8f0; }
+
+    .card { background: var(--surface); border:1px solid rgba(255,255,255,.06); border-radius: 16px; padding: 18px; }
+    .muted { color: var(--muted); }
+
+    .status {
+      display:flex; align-items:center; justify-content:space-between; gap: 10px;
+      background: linear-gradient(180deg, rgba(34,197,94,.1), rgba(34,197,94,.03));
+      border:1px solid rgba(34,197,94,.25);
+      border-radius: 12px; padding: 12px 14px; margin: 10px 0 18px;
+    }
+
+    .view { flex: 1; display:flex; flex-direction:column; }
+
+    .hidden { display:none !important; }
+
+    .center { text-align:center; }
+    .title { font-size: 1.35rem; margin: 6px 0 14px; }
+
+    .row { display:flex; gap:12px; align-items:center; }
+    .row.wrap { flex-wrap:wrap; }
+    .grid {
+      display:grid; gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .btn{
+      border: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, #1f2937, #171f2e);
+      color: var(--text);
+      border-radius: 12px; padding: 12px 14px; cursor: pointer;
+      font-weight: 700; letter-spacing:.3px;
+      transition: transform .06s ease, box-shadow .15s ease, background .2s ease;
+      box-shadow: 0 6px 18px rgba(0,0,0,.2);
+    }
+    .btn:hover{ transform: translateY(-1px); }
+    .btn:active{ transform: translateY(0); }
+    .btn.primary{ background: linear-gradient(180deg, var(--primary), var(--primary-600)); border-color: rgba(255,255,255,.1); color:#07110a; text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+    .btn.warn{ background: linear-gradient(180deg, #fbbf24, #f59e0b); color:#1f1300; }
+    .btn.danger{ background: linear-gradient(180deg, #ef4444, #dc2626); }
+    .btn.ghost{ background:transparent; border-color:rgba(255,255,255,.12); }
+    .btn.full{ width:100%; }
+
+    input[type="password"], input[type="text"]{
+      width:100%;
+      background: #0b1120;
+      border:1px solid rgba(255,255,255,.1);
+      color:#e5e7eb;
+      padding: 12px 14px; border-radius: 12px;
+      outline: none;
+      font-size: 18px;
+      letter-spacing: 4px;
+      text-align:center;
+    }
+
+    .keypad { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .key { user-select:none; padding: 16px; border-radius: 12px; background:#0f172a; border:1px solid rgba(255,255,255,.08); text-align:center; cursor:pointer; font-weight:800; font-size: 18px; }
+    .key:active { transform: scale(.98); }
+
+    .menu { display:grid; gap:12px; grid-template-columns: repeat(2, minmax(0,1fr)); margin-top: 8px; }
+
+    .balance {
+      font-size: 2.2rem; font-weight: 800; letter-spacing: .5px; margin: 6px 0 2px;
+    }
+
+    .history { max-height: 300px; overflow:auto; display:flex; flex-direction:column; gap:10px; padding-right: 6px; }
+    .tx { display:flex; justify-content:space-between; align-items:center; background:#0b1120; border:1px solid rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; }
+    .tx small{ color: var(--muted); }
+
+    .note { font-size: .9rem; color: var(--muted); margin-top: 10px; }
+
+    .footer { margin-top: auto; font-size:.85rem; color: var(--muted); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .badge { padding:4px 8px; border:1px solid rgba(255,255,255,.1); border-radius: 999px; }
+
+    @media (max-width: 860px){
+      .atm{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="atm" role="application" aria-label="Simulador de caixa eletrônico">
+    <section class="screen" aria-live="polite">
+      <div class="bezel" aria-hidden="true"></div>
+
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>NeoBank • Caixa Eletrônico</h1>
+      </div>
+
+      <div class="status" id="statusBar">
+        <span id="statusText">Insira seu cartão e digite a senha.</span>
+        <span class="badge" id="sessionBadge">Sessão: <b>desconectada</b></span>
+      </div>
+
+      <!-- VIEWS -->
+      <div class="view" id="view-login">
+        <div class="card">
+          <div class="center">
+            <div class="title">Digite sua senha (4 dígitos)</div>
+            <input id="pinInput" type="password" inputmode="numeric" maxlength="4" aria-label="Entrada de senha" autocomplete="off" />
+            <div class="keypad" aria-label="Teclado numérico">
+              <button class="key" data-k="1">1</button>
+              <button class="key" data-k="2">2</button>
+              <button class="key" data-k="3">3</button>
+              <button class="key" data-k="4">4</button>
+              <button class="key" data-k="5">5</button>
+              <button class="key" data-k="6">6</button>
+              <button class="key" data-k="7">7</button>
+              <button class="key" data-k="8">8</button>
+              <button class="key" data-k="9">9</button>
+              <button class="key" data-k="←" aria-label="Apagar">←</button>
+              <button class="key" data-k="0">0</button>
+              <button class="key" data-k="ok" aria-label="Confirmar">OK</button>
+            </div>
+            <div class="note">Dica: senha padrão de demonstração: <b>1234</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="view hidden" id="view-menu">
+        <div class="title">Selecione uma operação</div>
+        <div class="menu">
+          <button class="btn" id="btnSaldo">Consultar saldo</button>
+          <button class="btn" id="btnExtrato">Extrato</button>
+          <button class="btn" id="btnSaque">Saque</button>
+          <button class="btn" id="btnDeposito">Depósito</button>
+          <button class="btn warn" id="btnComprovante">Comprovante</button>
+          <button class="btn danger" id="btnEncerrar">Encerrar</button>
+        </div>
+      </div>
+
+      <div class="view hidden" id="view-saldo">
+        <div class="card">
+          <div class="title">Saldo disponível</div>
+          <div class="balance" id="saldoValor">R$ 0,00</div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn ghost" id="backFromSaldo">Voltar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="view hidden" id="view-extrato">
+        <div class="title">Extrato recente</div>
+        <div class="history" id="listaTx"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn ghost" id="backFromExtrato">Voltar</button>
+        </div>
+      </div>
+
+      <div class="view hidden" id="view-saque">
+        <div class="title">Saque</div>
+        <div class="row wrap">
+          <button class="btn" data-fast="20">R$ 20</button>
+          <button class="btn" data-fast="50">R$ 50</button>
+          <button class="btn" data-fast="100">R$ 100</button>
+          <button class="btn" data-fast="200">R$ 200</button>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <div class="muted">Outro valor</div>
+          <div class="row" style="margin-top:8px">
+            <input id="saqueInput" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor de saque" />
+            <button class="btn primary" id="saqueConfirmar">Sacar</button>
+          </div>
+          <div class="note">Somente múltiplos de R$ 10. Limite: R$ 2.000 por operação.</div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn ghost" id="backFromSaque">Voltar</button>
+        </div>
+      </div>
+
+      <div class="view hidden" id="view-deposito">
+        <div class="title">Depósito</div>
+        <div class="card">
+          <div class="row">
+            <input id="depositoInput" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor de depósito" />
+            <button class="btn primary" id="depositoConfirmar">Depositar</button>
+          </div>
+          <div class="note">Depósitos acima de R$ 0,10 até R$ 10.000 por operação.</div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn ghost" id="backFromDeposito">Voltar</button>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span id="hint">Use o teclado virtual ou físico.</span>
+        <span class="badge">Acessível • Responsivo</span>
+      </div>
+    </section>
+
+    <!-- SIDE PANEL -->
+    <aside class="side" aria-label="Informações da conta e ajuda">
+      <div class="bezel" aria-hidden="true"></div>
+      <div class="title">Informações</div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="row" style="justify-content:space-between">
+          <span class="muted">Titular</span>
+          <strong id="infoTitular">João Silva</strong>
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <span class="muted">Agência</span>
+          <strong>0001</strong>
+        </div>
+        <div class="row" style="justify-content:space-between">
+          <span class="muted">Conta</span>
+          <strong>123456-7</strong>
+        </div>
+      </div>
+
+      <div class="title">Comprovante</div>
+      <div class="card" id="comprovante">
+        <div style="font-weight:800; letter-spacing:.6px;">NeoBank</div>
+        <small class="muted" id="compData">—</small>
+        <hr style="border-color: rgba(255,255,255,.08); margin: 10px 0;" />
+        <div id="compBody" class="muted">Nenhuma operação ainda.</div>
+        <hr style="border-color: rgba(255,255,255,.08); margin: 10px 0;" />
+        <div class="row" style="justify-content:space-between">
+          <button class="btn ghost" id="btnLimparComp">Limpar</button>
+          <button class="btn" id="btnImprimir">Imprimir</button>
+        </div>
+      </div>
+
+      <div class="title" style="margin-top:18px">Ajuda</div>
+      <div class="card">
+        <ul style="margin:0 0 0 18px; padding:0; color: var(--muted)">
+          <li>Senha padrão: 1234</li>
+          <li>Use vírgula ou ponto para decimais.</li>
+          <li>Transações fictícias para estudo.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // ======== Utilidades ========
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const nowString = () => new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' }).format(new Date());
+    const clamp = (n, min, max) => Math.min(Math.max(n, min), max);
+    const onlyDigits = s => (s||'').replace(/[^0-9]/g, '');
+
+    function parseAmount(input){
+      if (!input) return 0;
+      // Permite vírgula ou ponto como separador decimal
+      const normalized = input.toString().replace(/\./g, '').replace(/,(\d{2})$/, '.$1').replace(',', '.');
+      const n = Number(normalized);
+      return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+    }
+
+    function focus(el){ requestAnimationFrame(() => el.focus()); }
+
+    function announce(text){
+      statusText.textContent = text;
+    }
+
+    // ======== Estado ========
+    const state = {
+      pin: '1234',
+      logged: false,
+      attempts: 0,
+      balance: 1500.00,
+      history: [] // {type:'SAQUE'|'DEPÓSITO'|'SALDO', amount, date}
+    };
+
+    // ======== Elementos ========
+    const statusText = document.getElementById('statusText');
+    const sessionBadge = document.getElementById('sessionBadge');
+
+    const views = {
+      login: document.getElementById('view-login'),
+      menu: document.getElementById('view-menu'),
+      saldo: document.getElementById('view-saldo'),
+      extrato: document.getElementById('view-extrato'),
+      saque: document.getElementById('view-saque'),
+      deposito: document.getElementById('view-deposito'),
+    };
+
+    const pinInput = document.getElementById('pinInput');
+
+    const btnSaldo = document.getElementById('btnSaldo');
+    const btnExtrato = document.getElementById('btnExtrato');
+    const btnSaque = document.getElementById('btnSaque');
+    const btnDeposito = document.getElementById('btnDeposito');
+    const btnComprovante = document.getElementById('btnComprovante');
+    const btnEncerrar = document.getElementById('btnEncerrar');
+
+    const saldoValor = document.getElementById('saldoValor');
+    const backFromSaldo = document.getElementById('backFromSaldo');
+
+    const listaTx = document.getElementById('listaTx');
+    const backFromExtrato = document.getElementById('backFromExtrato');
+
+    const saqueInput = document.getElementById('saqueInput');
+    const saqueConfirmar = document.getElementById('saqueConfirmar');
+    const backFromSaque = document.getElementById('backFromSaque');
+
+    const depositoInput = document.getElementById('depositoInput');
+    const depositoConfirmar = document.getElementById('depositoConfirmar');
+    const backFromDeposito = document.getElementById('backFromDeposito');
+
+    const compData = document.getElementById('compData');
+    const compBody = document.getElementById('compBody');
+    const btnLimparComp = document.getElementById('btnLimparComp');
+    const btnImprimir = document.getElementById('btnImprimir');
+
+    // ======== Navegação ========
+    function show(name){
+      Object.values(views).forEach(v => v.classList.add('hidden'));
+      views[name].classList.remove('hidden');
+      switch(name){
+        case 'login':
+          announce('Insira seu cartão e digite a senha.');
+          sessionBadge.innerHTML = 'Sessão: <b>desconectada</b>';
+          focus(pinInput);
+          break;
+        case 'menu':
+          announce('Selecione uma operação.');
+          sessionBadge.innerHTML = 'Sessão: <b>ativa</b>';
+          break;
+        case 'saldo':
+          saldoValor.textContent = fmt.format(state.balance);
+          logTx('SALDO', 0);
+          break;
+        case 'extrato':
+          renderExtrato();
+          break;
+        case 'saque':
+          focus(saqueInput);
+          break;
+        case 'deposito':
+          focus(depositoInput);
+          break;
+      }
+    }
+
+    // ======== Autenticação ========
+    function tryLogin(){
+      const val = pinInput.value;
+      if(val.length !== 4){ announce('A senha deve conter 4 dígitos.'); return; }
+      if(val === state.pin){
+        state.logged = true; state.attempts = 0; pinInput.value='';
+        show('menu');
+      } else {
+        state.attempts++;
+        pinInput.value='';
+        if(state.attempts >= 3){
+          announce('Cartão bloqueado temporariamente. Tente novamente mais tarde.');
+          Array.from(document.querySelectorAll('.key, #pinInput')).forEach(el=> el.disabled = true);
+        } else {
+          announce(`Senha incorreta. Tentativa ${state.attempts}/3`);
+        }
+      }
+    }
+
+    // ======== Transações ========
+    function logTx(type, amount){
+      state.history.unshift({ type, amount, date: new Date() });
+      // mantém somente as últimas 20
+      state.history = state.history.slice(0, 20);
+      updateComprovante(type, amount);
+    }
+
+    function renderExtrato(){
+      if(state.history.length === 0){
+        listaTx.innerHTML = '<div class="muted">Nenhuma movimentação ainda.</div>';
+        return;
+      }
+      listaTx.innerHTML = '';
+      state.history.forEach(tx => {
+        const row = document.createElement('div');
+        row.className = 'tx';
+        const left = document.createElement('div');
+        left.innerHTML = `<strong>${tx.type}</strong><br/><small>${new Intl.DateTimeFormat('pt-BR', { dateStyle:'short', timeStyle:'short' }).format(tx.date)}</small>`;
+        const right = document.createElement('div');
+        const sign = tx.type === 'SAQUE' ? '-' : (tx.type === 'DEPÓSITO' ? '+' : '');
+        right.innerHTML = `<strong>${sign} ${fmt.format(Math.abs(tx.amount))}</strong>`;
+        row.append(left, right);
+        listaTx.appendChild(row);
+      });
+    }
+
+    function updateComprovante(type, amount){
+      compData.textContent = nowString();
+      let line = '';
+      if(type === 'SALDO'){
+        line = `Consulta de saldo | Saldo atual: ${fmt.format(state.balance)}`;
+      } else if(type === 'SAQUE'){
+        line = `Saque realizado: ${fmt.format(amount)} | Saldo: ${fmt.format(state.balance)}`;
+      } else if(type === 'DEPÓSITO'){
+        line = `Depósito realizado: ${fmt.format(amount)} | Saldo: ${fmt.format(state.balance)}`;
+      }
+      compBody.textContent = line;
+    }
+
+    function saque(valor){
+      valor = Math.floor(valor / 10) * 10; // múltiplos de 10
+      if(valor <= 0){ announce('Informe um valor válido.'); return; }
+      if(valor > 2000){ announce('Limite por operação é R$ 2.000.'); return; }
+      if(valor > state.balance){ announce('Saldo insuficiente para saque.'); return; }
+      state.balance = Math.round((state.balance - valor) * 100) / 100;
+      logTx('SAQUE', valor);
+      announce(`Retire o dinheiro. Novo saldo: ${fmt.format(state.balance)}`);
+      saqueInput.value = '';
+    }
+
+    function deposito(valor){
+      if(valor < 0.10){ announce('Valor mínimo de depósito é R$ 0,10.'); return; }
+      if(valor > 10000){ announce('Limite por operação é R$ 10.000.'); return; }
+      state.balance = Math.round((state.balance + valor) * 100) / 100;
+      logTx('DEPÓSITO', valor);
+      announce(`Depósito efetuado. Novo saldo: ${fmt.format(state.balance)}`);
+      depositoInput.value = '';
+    }
+
+    // ======== Eventos ========
+    document.querySelectorAll('.key').forEach(k => {
+      k.addEventListener('click', () => {
+        const v = k.dataset.k;
+        if(v === 'ok') return tryLogin();
+        if(v === '←') { pinInput.value = pinInput.value.slice(0, -1); return; }
+        if(pinInput.value.length < 4) pinInput.value += v;
+      });
+    });
+
+    pinInput.addEventListener('keydown', (e) => {
+      if(e.key === 'Enter') { tryLogin(); return; }
+      if(!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Tab') e.preventDefault();
+    });
+
+    // Menu
+    btnSaldo.addEventListener('click', () => show('saldo'));
+    btnExtrato.addEventListener('click', () => show('extrato'));
+    btnSaque.addEventListener('click', () => show('saque'));
+    btnDeposito.addEventListener('click', () => show('deposito'));
+    btnComprovante.addEventListener('click', () => announce('O comprovante aparece na lateral. Você pode imprimir.'));
+    btnEncerrar.addEventListener('click', () => { state.logged=false; announce('Sessão encerrada. Retire seu cartão.'); show('login'); });
+
+    backFromSaldo.addEventListener('click', () => show('menu'));
+    backFromExtrato.addEventListener('click', () => show('menu'));
+    backFromSaque.addEventListener('click', () => show('menu'));
+    backFromDeposito.addEventListener('click', () => show('menu'));
+
+    document.querySelectorAll('[data-fast]').forEach(btn => {
+      btn.addEventListener('click', () => saque(Number(btn.dataset.fast)));
+    });
+
+    saqueConfirmar.addEventListener('click', () => saque(parseAmount(saqueInput.value)));
+    depositoConfirmar.addEventListener('click', () => deposito(parseAmount(depositoInput.value)));
+
+    // Validadores de entrada para valores
+    function sanitizeMoneyInput(el){
+      el.addEventListener('input', () => {
+        // Mantém apenas dígitos, vírgula e ponto; limita a 2 casas decimais visuais
+        const raw = el.value.replace(/[^0-9.,]/g, '');
+        const parts = raw.split(/[.,]/);
+        if(parts.length > 1){
+          parts[1] = parts[1].slice(0,2);
+          el.value = parts[0] + ',' + parts[1];
+        } else {
+          el.value = raw;
+        }
+      });
+    }
+    sanitizeMoneyInput(saqueInput);
+    sanitizeMoneyInput(depositoInput);
+
+    // Comprovante
+    btnLimparComp.addEventListener('click', () => { compBody.textContent = 'Nenhuma operação ainda.'; compData.textContent = '—'; });
+    btnImprimir.addEventListener('click', () => {
+      const css = `body{font:14px -apple-system,Segoe UI,Roboto,Arial} .comp{max-width:420px;margin:0 auto} hr{border:none;border-top:1px solid #ccc}`;
+      const win = window.open('', 'PRINT', 'height=600,width=480');
+      win.document.write(`<html><head><title>Comprovante</title><style>${css}</style></head><body>`);
+      win.document.write('<div class="comp">');
+      win.document.write('<h3>NeoBank — Comprovante</h3>');
+      win.document.write(`<div><small>${compData.textContent}</small></div>`);
+      win.document.write('<hr/>');
+      win.document.write(`<div>${compBody.textContent}</div>`);
+      win.document.write('<hr/>');
+      win.document.write(`<div><small>Saldo atual: ${fmt.format(state.balance)}</small></div>`);
+      win.document.write('</div></body></html>');
+      win.document.close();
+      win.focus();
+      win.print();
+      win.close();
+    });
+
+    // Inicial
+    show('login');
+  </script>
+</body>
+</html>
